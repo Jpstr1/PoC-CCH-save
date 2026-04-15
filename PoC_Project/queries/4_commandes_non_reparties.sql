@@ -120,13 +120,7 @@ LEFT JOIN "Contracts" c ON op."ContractId" = c."Id"
 LEFT JOIN "Usages" u ON c."Id" = u."ContractId"
 LEFT JOIN "PaymentMethods" pm ON op."Id" = pm."OrderedProductId"
 
--- LEFT JOIN "ExternalMovements" em ON op."Id" = em."Id"
-
-LEFT JOIN "DistributionCalculs" dc ON dc."OrderedProductId" = op."Id"
-LEFT JOIN "PrepareInternalMovements" pim ON dc."Id" = pim."DistributionCalculId"
-LEFT JOIN "InternalMovements" im ON pim."InternalMovementId" = im."Id"
-LEFT JOIN "ExternalMovements" em ON im."ExternalMovementId" = em."Id"
-
+LEFT JOIN "ExternalMovements" em ON op."Id" = em."Id"
 WHERE op."State" = 1
 AND u."EndOfValidity" < NOW()
 AND pm."Type" IS NOT NULL

@@ -9,189 +9,111 @@ today = datetime.today().strftime("%Y-%m-%d")
 # Headers
 # ================================================================
 
-H_0_1 = ["tenant_label", "date_controle", "date_calcul", "solde_compte_agent"]
-H_0_2 = ["tenant", "date", "nb_encaissements"]
+H_0_1 = ["Tenant", "Date contrôle", "Date calcul", "Solde", "Notes"]
+H_0_2 = ["Tenant", "Date", "Nombre"]
 
 H_1_2 = [
-    "tenant_label",
-    "date_controle",
-    "date_mouvement",
-    "type_controle",
-    "alerte",
-    "description",
-    "internal_movement_sequence",
-    "amounts",
-    "cch_amount",
-    "beneficiaire",
+    "Tenant",
+    "Date du contrôle",
+    "Date du mouvement",
+    "Type de contrôle",
+    "Alerte",
+    "Description",
+    "Numéro séquence",
+    "Montants",
+    "Différence",
+    "Bénéficiaire",
+    "Notes",
+    "Statut",
+    "Jira",
 ]
-H_1_3 = [
-    "tenant_label",
-    "date_controle",
-    "date_mouvement",
-    "type_controle",
-    "alerte",
-    "description",
-    "external_movement_sequence",
-    "amounts",
-    "difference",
-    "beneficiaire",
-]
-H_1_4 = [
-    "tenant",
-    "date_controle",
-    "date_mouvement",
-    "type_controle",
-    "alerte",
-    "description",
-    "mouvement_interne",
-    "mouvement_externe",
-    "difference",
-    "beneficiary",
-]
-H_1_6 = [
-    "tenant_label",
-    "date_controle",
-    "date_mouvement",
-    "type_controle",
-    "alerte",
-    "description_controle",
-    "internal_movement_sequence",
-    "details_mouvement",
-]
-H_1_7 = [
-    "tenant_label",
-    "date_controle",
-    "date_mouvement",
-    "type_controle",
-    "alerte",
-    "description",
-    "compensation_sequence",
-    "compensation_amount",
-    "regularisation_details",
-    "beneficiary",
-    "flag",
-]
-H_1_8 = [
-    "tenant_label",
-    "date_controle",
-    "date_transaction_min",
-    "type_controle",
-    "alerte",
-    "description",
-    "date",
-    "rrn",
-    "montant",
-    "count",
-]
-H_1_9 = [
-    "tenant_label",
-    "date_controle",
-    "date_mouvement_initial",
-    "type_controle",
-    "alerte",
-    "description",
-    "montant_initial",
-    "beneficiaire",
-    "total_somme",
-    "statut",
-]
-H_1_10 = [
-    "tenant_label",
-    "date_controle",
-    "date_calculee",
-    "type_controle",
-    "alerte",
-    "description",
-    "description_detail",
-    "montant_variation",
-    "solde_fdr",
-    "flag",
-]
+H_1_3 = H_1_2
+H_1_4 = H_1_2
+
+H_1_6 = H_1_2
+H_1_7 = H_1_2
+H_1_8 = H_1_2
+H_1_9 = H_1_2
+H_1_10 = H_1_2
 
 H_2_1 = [
-    "tenant_label",
-    "date_controle",
-    "last_created",
-    "type_controle",
-    "severite",
-    "description",
-    "impacted_element",
-    "missing_element",
-    "missing_element_external_code",
-    "count",
-    "montant",
-    "numeraire_bancaire",
+    "Tenant",
+    "Date du contrôle",
+    "Date Dernière OI",
+    "Type de contrôle",
+    "Alerte",
+    "Description",
+    "Élément impacté",
+    "Missing Element",
+    "Status / MissingElementExternalCode",
+    "Nombre",
+    "Montant",
+    "Numéraire / Bancaire",
+    "Jira",
 ]
 H_2_2 = [
-    "tenant_label",
-    "date_controle",
-    "last_created",
-    "type_controle",
-    "severite",
-    "description",
-    "impacted_element",
-    "missing_element",
-    "label",
-    "count",
-    "montant",
-    "numeraire_bancaire",
+    "Tenant",
+    "Date du contrôle",
+    "Date Dernière OI",
+    "Type de contrôle",
+    "Alerte",
+    "Description",
+    "Élément impacté",
+    "Missing Element",
+    "label", # TODO : Pourquoi pas "Status / MissingElementExternalCode" aussi ? A discuter.
+    "Nombre",
+    "Montant",
+    "Numéraire / Bancaire",
+    "Jira",
 ]
 
 H_3_1 = [
-    "tenant_label",
-    "date_controle",
-    "date_max",
-    "type_controle",
-    "severite",
-    "description",
-    "contract",
-    "bank_contract",
-    "count",
-    "sum",
+    "Tenant",
+    "Date du contrôle",
+    "Date Dernière Transac",
+    "Type de contrôle",
+    "Alerte",
+    "Description",
+    "Contrat",
+    "Contrat banquaire",
+    "Nb de Ventes",
+    "Montant Total",
+    "Jira",
 ]
 
 H_4_1 = [
-    "tenant_label",
-    "date_controle",
-    "dernier_cas",
-    "type_controle",
-    "alerte",
-    "description",
-    "detail1",
-    "detail2",
-    "detail3",
-    "nb_anomalies",
-    "montant",
+    "Tenant",
+    "Date du contrôle",
+    "Dernier cas",
+    "Type de contrôle",
+    "Alerte",
+    "Description",
+    "Fournisseur",
+    "Point of Sale",
+    "null",
+    "Nb Anomalies",
+    "Montant",
+    "Jira",
 ]
 H_4_2 = H_4_1
-H_4_3 = [
-    "tenant_label",
-    "date_controle",
-    "dernier_cas",
-    "type_controle",
-    "alerte",
-    "description",
-    "detail1",
-    "detail2",
-    "detail3",
-    "nb_anomalies",
-]
-H_4_4 = H_4_3
-H_4_5 = H_4_3
+H_4_3 = H_4_1
+H_4_4 = H_4_1
+H_4_5 = H_4_1
 H_4_6 = H_4_1
 
 H_5_1 = [
-    "tenant_label",
-    "date_controle",
-    "date_max",
-    "type_controle",
-    "alerte",
-    "description",
-    "bank_contract",
-    "verif_integration",
-    "verif_ventilation",
-    "nb_remboursements",
-    "montant",
+    "Tenant",
+    "Date du contrôle",
+    "Dernier cas",
+    "Type de contrôle",
+    "Alerte",
+    "Description",
+    "Contrat Bancaire",
+    "État Intégration",
+    "État Ventilation",
+    "Nb remboursements",
+    "Montant",
+    "Jira",
 ]
 
 # ================================================================
