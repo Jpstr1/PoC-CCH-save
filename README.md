@@ -19,7 +19,7 @@ Il exécute une série de requêtes SQL de contrôle qualité puis exporte les r
 - MinIO en local ou AWS S3  
 - Dépendances :
 ```bash
-pip install psycopg2 boto3
+pip install psycopg2 boto3 python-dotenv
 ````
 
 ### Lancement
@@ -59,8 +59,12 @@ SELECT ...
 ### Appel dans `rds_to_s3.py`
 
 ```python
-cursor.execute(load_query("1_ezyness.sql", "1_2_coherence_mouvements_internes"))
-results = cursor.fetchall()
+stream_query_to_s3(
+    connection,
+    load_query("1_ezyness.sql", "1_2_coherence_mouvements_internes"),
+    f"exports/{today}/global/1_2...",
+    H_1_2
+)
 ```
 
 ---
@@ -72,13 +76,8 @@ Structure des exports :
 ```
 exports/
   YYYY-MM-DD/
-    NAM/
-      0_1_solde.csv
-      0_2_paiements.csv
-    RGE/
-      ...
-    BZH/
-      ...
+    0_1_solde.csv
+    0_2_paiements.csv
     global/
       1_1_*.csv
       ...
@@ -96,41 +95,33 @@ Requêtes **6.x** → AWS Redshift
 
 ---
 
-## 5. Configuration actuelle (PoC)
+## 5. Configuration (Environnement)
 
-### Base de données (`db.py`)
+Toute la configuration sensible est gérée de manière sécurisée sans être codée en dur.
+Vous devez créer un fichier `.env` à la racine pour renseigner :
 
-```python
-database = "db_test"
-user = "postgres"
-password = "password"
-host = "localhost"
-port = 5432
+### Fichier `.env`
+
+```ini
+# --- Base de données ---
+DB_NAME=kuba
+DB_USER=kubamaster
+DB_PASSWORD=mot_de_passe
+DB_HOST=localhost
+DB_PORT=5433
+
+# --- S3 (AWS/Minio) ---
+AWS_ENDPOINT_URL=http://localhost:9000
+AWS_ACCESS_KEY_ID=admin
+AWS_SECRET_ACCESS_KEY=password
 ```
 
-### S3 / MinIO (`exporter.py`)
-
-```python
-s3 = boto3.client(
-    "s3",
-    endpoint_url="http://localhost:9000",
-    aws_access_key_id="admin",
-    aws_secret_access_key="password"
-)
-```
-
-* MinIO doit tourner sur `localhost:9000`
-* Bucket `poc` requis
+*Les identifiants et mot de passes sont obligatoires. Sans eux, l'application crashera (`KeyError`).*
+* Le bucket `poc` doit être présent sur S3.
 
 ---
 
-## 6. Migration production
-
-Voir : `doc_migration`
-
----
-
-## 7. Travaux en cours
+## 6. Travaux en cours
 
 Voir : `TODO.md`
 
