@@ -4,20 +4,20 @@ _cache = {}
 
 def get_connection():
     conn = psycopg2.connect(
-        database="db_test",
-        user="postgres",
-        password="Calu@Pugey25",
+        database="kuba",
+        user="kubamaster",
+        password="cKpY7ZDMp9FA?T,$^vzBiSo-|,:sev",
         host="localhost",
-        port=5432,
+        port=5433,
     )
     conn.set_client_encoding('UTF8')
     return conn
-
+    
 def load_query(filename, query_name):
     if filename not in _cache: # si pas encore chargé
         
         path = os.path.join("queries", filename) # construit le chemin 
-
+        
         with open(path, "r", encoding="utf-8") as f:
             content = f.read() # lit tout le contenu du fichier
         
@@ -44,12 +44,12 @@ def load_query(filename, query_name):
                 continue
             else:
                 current_lines.append(line) # Sinon, c’est une ligne SQL → on l’ajoute
-
+        
         
         # À la fin du fichier, on sauvegarde la dernière requête
         if current_name:
             queries[current_name] = "\n".join(current_lines).strip()
         
         _cache[filename] = queries
-
+        
     return _cache[filename][query_name]
