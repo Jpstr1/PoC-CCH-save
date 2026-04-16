@@ -4,11 +4,11 @@ _cache = {}
 
 def get_connection():
     conn = psycopg2.connect(
-        database="kuba",
-        user="kubamaster",
-        password="cKpY7ZDMp9FA?T,$^vzBiSo-|,:sev",
-        host="localhost",
-        port=5433,
+        database=os.getenv("DB_NAME"),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+        host=os.getenv("DB_HOST"),
+        port=os.getenv("DB_PORT"),
     )
     conn.set_client_encoding('UTF8')
     return conn
@@ -16,7 +16,7 @@ def get_connection():
 def load_query(filename, query_name):
     if filename not in _cache: # si pas encore chargé
         
-        path = os.path.join("queries", filename) # construit le chemin 
+        path = os.path.join(os.path.dirname(__file__), "queries", filename) # construit le chemin 
         
         with open(path, "r", encoding="utf-8") as f:
             content = f.read() # lit tout le contenu du fichier

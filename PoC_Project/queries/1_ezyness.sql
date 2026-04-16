@@ -5,17 +5,15 @@
 SELECT
     t."Label"           AS tenant_label,
     CURRENT_DATE        AS date_controle,
-    im."MovementDate"   AS date_mouvement,
-    '1.2 Cohérence Mouvements Internes - eZyness'                          AS type_controle,
     'HIGH'                                                                  AS alerte,
     'Montant du mouvement Interne dans eZyness différent du montant dans CCH' AS description,
-    'Numéro Séquence MI = ' || im."SequenceNumber"                          AS internal_movement_sequence,
-    'Montant eZyness = ' || ROUND(ep."AmoutValue" / 100, 2)
-        || ', Montant CCH = ' || ROUND(im."Amount" / 100, 2)                AS amounts,
-    'Différence = ' || ROUND(
+    im."SequenceNumber"                          AS internal_movement_sequence,
+    ROUND(ep."AmoutValue" / 100, 2)                                         AS montant_ezyness,
+    ROUND(im."Amount" / 100, 2)                                             AS montant_cch,
+    ROUND(
         (ABS(im."Amount")::NUMERIC - ABS(ep."AmoutValue")::NUMERIC) / 100, 2
     )                                                                       AS cch_amount,
-    'Bénéficiaire : ' || b."Label"                                          AS beneficiaire
+    b."Label"                                          AS beneficiaire
 FROM "EzynessPayments" ep
 JOIN "InternalMovements" im
     ON ep."ExternalId" = im."Id"
@@ -40,17 +38,15 @@ ORDER BY
 SELECT
     t."Label"           AS tenant_label,
     CURRENT_DATE        AS date_controle,
-    em."MovementDate"   AS date_mouvement,
-    '1.3 Cohérence Mouvements Externes - eZyness'                              AS type_controle,
     'HIGH'                                                                      AS alerte,
     'Montant du mouvement Externe dans eZyness différent du montant dans CCH'  AS description,
-    'Numéro Séquence ME = ' || em."SequenceNumber"                             AS external_movement_sequence,
-    'Montant eZyness = ' || ROUND(ABS(COALESCE(ep."AmoutValue", 0)::numeric) / 100, 2)
-        || ', Montant CCH = ' || ROUND(ABS(COALESCE(em."Amount", 0)::numeric) / 100, 2) AS amounts,
-    'Différence = ' || ROUND(
+    em."SequenceNumber"                             AS external_movement_sequence,
+    ROUND(ABS(COALESCE(ep."AmoutValue", 0)::numeric) / 100, 2) AS montant_ezyness,
+    ROUND(ABS(COALESCE(em."Amount", 0)::numeric) / 100, 2) AS montant_cch,
+    ROUND(
         (ABS(em."Amount")::NUMERIC - ABS(ep."AmoutValue")::NUMERIC) / 100, 2
     )                                                                           AS difference,
-    'Bénéficiaire : ' || b."Label"                                             AS beneficiaire
+    b."Label"                                             AS beneficiaire
 FROM "EzynessPayments" ep
 JOIN "ExternalMovements" em
     ON ep."ExternalId" = em."Id"
@@ -78,7 +74,6 @@ CAS 1 : Beneficiaire SANS ExtMvtDayOfMonth
 SELECT
     t."Label"               AS tenant,
     CURRENT_DATE            AS date_controle,
-    DATE(im."MovementDate") AS date_mouvement,
     '1.4 Difference MvtInterne MvtExterne' AS type_controle,
     'HIGH'                  AS alerte,
     'Différence entre le mouvement interne et externe' AS description,
@@ -109,7 +104,6 @@ UNION ALL
 SELECT
     t."Label"               AS tenant,
     CURRENT_DATE            AS date_controle,
-    DATE(emw.em_date)       AS date_mouvement,
     '1.4 Difference MvtInterne MvtExterne' AS type_controle,
     'HIGH'                  AS alerte,
     'Différence entre le mouvement interne et externe' AS description,
@@ -146,7 +140,6 @@ GROUP BY
     b."Label",
     emw.em_amount
 HAVING SUM(im."Amount") - emw.em_amount <> 0
-ORDER BY date_mouvement DESC;
 
 
 
@@ -159,7 +152,6 @@ ORDER BY date_mouvement DESC;
 SELECT
     t."Label"           AS tenant_label,
     CURRENT_DATE        AS date_controle,
-    im."MovementDate"   AS date_mouvement,
     '1.6 CONTRÔLE COHÉRENCE SIGNE / DESCRIPTION'   AS type_controle,
     'HIGH'                                          AS alerte,
     CASE
@@ -169,7 +161,7 @@ SELECT
             'Mouvement positif mais les comptes source et destinataire ont été inversés'
     END AS description_controle,
     DATE(im."MovementDate") || ', ' || b."Label" || ', Séquence ' || im."SequenceNumber" AS internal_movement_sequence,
-    'Montant = ' || ROUND(im."Amount"/100.0, 1) || ', ' || ep."Description"
+    ROUND(im."Amount"/100.0, 1) || ', ' || ep."Description"
         || ', Source = '      || im."EzynessSourceAccount"
         || ', Destination = ' || im."EzynessDestinationAccount"             AS details_mouvement
 FROM "InternalMovements" im
@@ -211,7 +203,6 @@ ORDER BY
 SELECT
     t."Label"           AS tenant_label,
     CURRENT_DATE        AS date_controle,
-    im."MovementDate"   AS date_mouvement,
     '1.7 CONTRÔLE COMPENSATIONS' AS type_controle,
     'MEDIUM'            AS alerte,
     CASE
@@ -223,11 +214,11 @@ SELECT
             THEN 'Bug ACC-823 : lien vers un mouvement différent d''une régularisation'
         ELSE 'Erreur inconnue'
     END AS description,
-    'Séquence Compensation = ' || im."SequenceNumber"                                   AS compensation_sequence,
-    'Montant Compensation = ' || ROUND(im."Amount"/100.0, 2)                            AS compensation_amount,
+    im."SequenceNumber"                                   AS compensation_sequence,
+    ROUND(im."Amount"/100.0, 2)                            AS compensation_amount,
     'Séquence Régularisation = ' || reg_im."SequenceNumber"
         || ', Montant Régularisation = ' || reg_im."Amount"                             AS regularisation_details,
-    'Bénéficiaire = ' || b."NormalizedLabel"                                            AS beneficiary,
+    b."NormalizedLabel"                                            AS beneficiary,
     '1'                                                                                 AS flag
 FROM "InternalMovements" im
 JOIN "Tenants" t
@@ -251,13 +242,13 @@ ORDER BY
 SELECT
     t."Label"           AS tenant_label,
     CURRENT_DATE        AS date_controle,
-    MIN(ep."TransactionDate") AS date_transaction_min,
     '1.8 CONTROLE RRN en double dans eZyness' AS type_controle,
     'MEDIUM'            AS alerte,
     'Des paiements ont le même RRN' AS description,
-    'Date MIN = ' || MIN(ep."TransactionDate") || ', Date MAX = ' || MAX(ep."TransactionDate") AS date,
-    'RRN = ' || ep."ExternalId"     AS rrn,
-    'Montant = ' || ep."AmoutValue" / 100 AS montant,
+    MIN(ep."TransactionDate") AS date_min,
+    MAX(ep."TransactionDate") AS date_max,
+    ep."ExternalId"     AS rrn,
+    ep."AmoutValue" / 100 AS montant,
     COUNT(*)            AS count
 FROM "EzynessPayments" ep
 JOIN "Tenants" t ON ep."TenantId" = t."Id"
@@ -347,13 +338,12 @@ double_envoi_compensation AS (
 SELECT
     t."Label"           AS tenant_label,
     CURRENT_DATE        AS date_controle,
-    gm.start_date       AS date_mouvement_initial,
     '1.9 CONTROLE Reversals' AS type_controle,
     'MEDIUM'            AS alerte,
     'Un reversal est survenu.' AS description,
-    'Montant initial : ' || TO_CHAR(gm.initial_amount / 100.0, 'FM999999990.00') AS montant_initial,
+    TO_CHAR(gm.initial_amount / 100.0, 'FM999999990.00') AS montant_initial,
     gm.beneficiary      AS beneficiaire,
-    'Somme Totale : ' || TO_CHAR(gm.total_amount/100.0, 'FM999999990.00') AS total_somme,
+    TO_CHAR(gm.total_amount/100.0, 'FM999999990.00') AS total_somme,
     gm.status_final     AS statut
 FROM double_envoi_compensation gm
 JOIN reversals r
@@ -419,7 +409,6 @@ avec_lag AS (
 SELECT
     tenant                  AS tenant_label,
     CURRENT_DATE            AS date_controle,
-    date_calculee,
     '1.1 CONTRÔLE Solde eZyness' AS type_controle,
     CASE
         WHEN tenant <> 'NAM' THEN 'HIGH'

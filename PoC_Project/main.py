@@ -1,7 +1,9 @@
 from db import get_connection
 from rds_to_s3 import run
+from dotenv import load_dotenv
 
 def main():
+    load_dotenv()
     connection = get_connection()
     try:
         run(connection)

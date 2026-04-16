@@ -2,7 +2,7 @@
 SELECT 
     t."Label" AS tenant_label,
     CURRENT_DATE AS date_controle,
-    MAX(ep."TransactionDate") ,
+    MAX(ep."TransactionDate") AS date_max_sans_commande,
     '3.1 CONTRÔLE Paiements sans commande' AS type_controle,
     'MEDIUM' AS severite,
     'Des commandes avec paiement bancaire ne sont pas remontées' AS description,

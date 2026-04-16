@@ -23,7 +23,6 @@ WITH io_parsed AS (
 SELECT
     tenant_label,
     CURRENT_DATE AS date_controle,
-    MAX(io_parsed."CreatedAtOnUtc") AS last_created,
     '2.1 OPERATION_INVALIDE_REFERENTIEL' AS type_controle,
     'MEDIUM' AS severite,
     'OI référentiel: ' || LEFT(io_parsed."Motive", 8) || '...' AS description,
@@ -49,7 +48,7 @@ ORDER BY tenant_label DESC,
         io_parsed."ImpactedElement",
         io_parsed."MissingElement",
         count DESC,
-        last_created DESC;
+        MAX(io_parsed."CreatedAtOnUtc") DESC;
 
 
 -- name: 2_2_operations_invalides_autres
@@ -108,7 +107,6 @@ deduplicated AS (
 SELECT
     d.tenant_label,
     CURRENT_DATE AS date_controle,
-    MAX(d."CreatedAtOnUtc") AS last_created,
     '2.2 CONTRÔLE Opérations Invalides Autres' AS type_controle,
     'MEDIUM' AS severite,
     'OI hors référentiel: ' || LEFT(d."Motive",20) || '...' AS description,
@@ -139,4 +137,4 @@ ORDER BY
     count DESC,
     d."ImpactedElement",
     d."MissingElement",
-    last_created DESC;
+    MAX(d."CreatedAtOnUtc") DESC;

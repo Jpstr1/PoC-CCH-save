@@ -3,13 +3,12 @@ SELECT
     t."Label" AS tenant_label,
     CURRENT_DATE AS date_controle,
     --MIN(o."OrderDateOnUtc"), 
-    MAX(o."OrderDateOnUtc") ,
+    MAX(o."OrderDateOnUtc") AS dernier_cas,
     '4.1 CONTRÔLE Produit à l’usage mais règle distribution incorrecte' AS type_controle,
     'MEDIUM' AS alerte,
     'Produit à l’usage mais règle distribution incorrecte' AS description,
     NULL AS detail1,
     NULL AS detail2, 
-    NULL AS detail3,
     COUNT(*) AS nb_anomalies,
     sum(op."TotalAmountTTC")/100.0 AS montant
 FROM "OrderedProducts" op
@@ -35,7 +34,6 @@ SELECT
     'Validations trouvées mais ne répartissent pas (usage_state = 0)' AS description,
     NULL AS detail1,
     NULL AS detail2, 
-    NULL AS detail3,
     COUNT(*) AS nb_anomalies,
     SUM(op."TotalAmountTTC")/100.0 AS montant
 FROM "OrderedProducts" op
@@ -56,13 +54,12 @@ SELECT
     t."Label" AS tenant_label,
     CURRENT_DATE AS date_controle,
     --MIN(o."OrderDateOnUtc"), 
-    MAX(o."OrderDateOnUtc") ,
+    MAX(o."OrderDateOnUtc") AS date_max_validations_manquantes,
     '4.3 CONTRÔLE Validations manquantes' AS type_controle,
     'MEDIUM' AS alerte,
     'Validations manquantes' AS description,
     NULL AS detail1,
     NULL AS detail2,
-    NULL AS detail3,
     COUNT(*) AS nb_anomalies
 FROM "OrderedProducts" op
 JOIN "Tenants" t ON op."TenantId" = t."Id" 
@@ -86,7 +83,6 @@ SELECT
     'Incohérence nombre d’unités' AS description,
     NULL AS detail1,
     NULL AS detail2,
-    NULL AS detail3,
     COUNT(*) AS nb_anomalies
 FROM "OrderedProducts" op
 JOIN "Tenants" t ON op."TenantId" = t."Id" 
@@ -111,7 +107,6 @@ SELECT
     'Délai max dépassé mais pas ventilé' AS description,
     NULL AS detail1,
     NULL AS detail2,
-    NULL AS detail3,
     COUNT(*) AS nb_anomalies
 FROM "OrderedProducts" op
 JOIN "Tenants" t ON op."TenantId" = t."Id" 
@@ -141,7 +136,6 @@ SELECT
     'Commande à la distribution ne répartit pas' AS description,
     'Fournisseur = ' || p2."Label" AS detail1,
     'Point of Sale = ' || o."PointOfSale" AS detail2,
-    NULL AS detail3,
     COUNT(DISTINCT op."Id") AS nb_anomalies,
     sum(op."TotalAmountTTC")/100.0 AS montant
 FROM "OrderedProducts" op

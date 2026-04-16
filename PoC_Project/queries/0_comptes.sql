@@ -2,7 +2,6 @@
 WITH daily_balance AS (
     SELECT
         t."Label"                    AS tenant,
-        DATE(ep."EzynessCreatedAt")  AS date_calculee,
         SUM(
             CASE
                 WHEN ep."LocalizedTypeLabel" = 'Encaissement carte'
@@ -43,32 +42,29 @@ initial_balance AS (
 SELECT
     d.tenant                AS tenant_label,
     CURRENT_DATE            AS date_controle,
-    d.date_calculee         AS date_calcul,
     CASE
         WHEN i.solde_initial IS NULL THEN NULL
         ELSE ROUND(
             i.solde_initial
             + SUM(d.solde_journalier) OVER (
                 PARTITION BY d.tenant
-                ORDER BY d.date_calculee
             ), 2
         )
     END AS solde_compte_agent
 FROM daily_balance d
 JOIN initial_balance i ON d.tenant = i.tenant
 WHERE d.tenant = 'NAM'
-ORDER BY d.tenant, d.date_calculee ASC;
+ORDER BY d.tenant;
 
 
 -- name: 0_2_etat_des_comptes
 SELECT
     t."Label"                   AS tenant,
-    DATE(ep."EzynessCreatedAt") AS date,
-    count(*)
+    count(*)                  AS nombre_encaissements
 FROM "EzynessPayments" ep
 JOIN "Tenants" t ON ep."TenantId" = t."Id"
 WHERE ep."LocalizedTypeLabel" = 'Encaissement carte'
 AND ep."CreatedAtOnUtc" >= '2025-01-01'
 AND t."Label" IN ('NAM','RGE')
-GROUP BY tenant, date
-ORDER BY tenant, date DESC;
+GROUP BY tenant
+ORDER BY tenant;

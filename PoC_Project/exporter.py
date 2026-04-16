@@ -1,83 +1,93 @@
-import boto3, io, csv
+import boto3, io, csv, os
 
-s3 = boto3.client(
-    "s3",
-    endpoint_url="http://localhost:9000",
-    aws_access_key_id="admin",
-    aws_secret_access_key="password"
-)
+_s3_client = None
 
-def to_csv_buffer(data, headers=None):
-    buffer = io.StringIO()
-    writer = csv.writer(buffer)
-    if headers:
-        writer.writerow(headers)
-    writer.writerows(data)
-    return buffer.getvalue()
-    
-def upload_to_s3(key, data, headers=None):
-    try:
-        print("upload start", key)
-        s3.put_object(Bucket="poc", Key=key, Body=to_csv_buffer(data, headers))
-        print(f"[OK] Upload réussi : {key} \n\n")
-    except Exception as e:
-        print(f"[ERREUR] Échec upload {key} : {e}")
+def get_s3_client():
+    global _s3_client
+    if _s3_client is None:
+        _s3_client = boto3.client(
+            "s3",
+            endpoint_url=os.getenv("AWS_ENDPOINT_URL"),
+            aws_access_key_id=os.getenv("AWS_ACCESS_KEY_ID"),
+            aws_secret_access_key=os.getenv("AWS_SECRET_ACCESS_KEY")
+        )
+    return _s3_client
+
 
 class QueryCSVReader(io.IOBase):
     # Adaptateur agissant comme un fichier en lecture (file-like object) pour transformer 
-    # à la volée par morceaux (batchs) les résultats de la base de données en flux binaire CSV.
+    # à la volée par lots les résultats de DB en flux binaire CSV performant.
     
     def __init__(self, cursor, headers, batch_size=5000):
-        self.cursor = cursor          # Curseur DB (ex: psycopg2, sqlite3...)
-        self.headers = headers        # Liste des noms de colonnes pour la 1ère ligne
-        self.batch_size = batch_size  # Nb de lignes récupérées par lot depuis la DB
-        self.buffer = b""             # Buffer interne en bytes (données CSV en attente)
-        self.headers_written = False  # Flag : l'en-tête a-t-il déjà été écrit ?
+        self.cursor = cursor
+        self.headers = headers
+        self.batch_size = batch_size
+        self.buffer = bytearray()     # Array mutable au lieu de listes de string, plus perfo!
+        self.headers_written = False  
+        self.text_buf = io.StringIO() # Pool réutilisable pour le writer
+        self.writer = csv.writer(self.text_buf, delimiter=";")
         
     def readable(self):
-        # Indique à io.IOBase que ce stream est lisible
         return True
         
     def read(self, size=-1):
-        # --- Écriture de l'en-tête (une seule fois) ---
         if not self.headers_written:
             self.headers_written = True
             if self.headers:
-                buf = io.StringIO()
-                csv.writer(buf, delimiter=";").writerow(self.headers)
-                # Conversion string → bytes et ajout au buffer
-                self.buffer += buf.getvalue().encode('utf-8')
+                self.writer.writerow(self.headers)
+                self.buffer.extend(self.text_buf.getvalue().encode('utf-8'))
+                self.text_buf.seek(0)
+                self.text_buf.truncate(0)
                 
-        # --- Remplissage du buffer par lots ---
-        # Continue à fetcher depuis la DB tant qu'on n'a pas assez de données
-        # (ou jusqu'à épuisement si size=-1 = tout lire)
         while size == -1 or len(self.buffer) < size:
             rows = self.cursor.fetchmany(self.batch_size)
             if not rows:
-                break  # Plus de données en DB → on arrête
-            buf = io.StringIO()
-            csv.writer(buf, delimiter=";").writerows(rows)
-            self.buffer += buf.getvalue().encode('utf-8')
+                break 
+            self.writer.writerows(rows)
+            self.buffer.extend(self.text_buf.getvalue().encode('utf-8'))
+            self.text_buf.seek(0)     # Recyclage du Buffer => Évite les Garbage Collections
+            self.text_buf.truncate(0) # Nettoie le stream text interne
             if size == -1:
-                continue  # Pas de limite : on vide complètement le curseur
+                continue
                 
-        # --- Retour des données ---
         if size == -1 or size >= len(self.buffer):
-            # Lecture totale : on vide et retourne tout le buffer
-            res = self.buffer
-            self.buffer = b""
+            res = bytes(self.buffer)
+            self.buffer.clear()
             return res
         else:
-            # Lecture partielle : on découpe exactement `size` bytes
-            res = self.buffer[:size]
-            self.buffer = self.buffer[size:]
+            res = bytes(self.buffer[:size])
+            del self.buffer[:size] # Extraction propre sans recréer le buffer total
             return res
+
 
 def upload_stream_to_s3(key, cursor, headers, batch_size=5000):
     try:
         print(f"upload start {key}")
         reader = QueryCSVReader(cursor, headers, batch_size)
-        s3.upload_fileobj(reader, "poc", key)
+        get_s3_client().upload_fileobj(reader, "poc", key)
+        print(f"[OK] Upload réussi : {key} \n\n")
+    except Exception as e:
+        print(f"[ERREUR] Échec upload {key} : {e}")
+
+
+def upload_file_to_s3(key, file_path):
+    try:
+        print(f"upload start {key}")
+        get_s3_client().upload_file(file_path, "poc", key)
+        print(f"[OK] Upload réussi : {key} \n\n")
+    except Exception as e:
+        print(f"[ERREUR] Échec upload {key} : {e}")
+
+
+def upload_reader_to_s3(key, reader):
+    # Cette fonction envoie vers S3/MinIO un "reader" (objet qui expose .read()).
+    # Exemple typique : un flux généré à la volée, sans créer de fichier local.
+    # Intérêt : moins d'I/O disque et meilleure performance sur de gros volumes.
+    try:
+        print(f"upload start {key}")
+        # upload_fileobj lit progressivement le reader jusqu'à la fin,
+        # ce qui est parfait pour un export en streaming.
+        get_s3_client().upload_fileobj(reader, "poc", key)
         print(f"[OK] Upload réussi : {key} \n\n")
     except Exception as e:
         print(f"[ERREUR] Échec upload {key} : {e}")
